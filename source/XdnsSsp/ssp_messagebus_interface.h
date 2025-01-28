@@ -123,13 +123,6 @@ ssp_XdnsMbi_SendTransferCompleteSignal
         void
     );
 
-DBusHandlerResult
-CcspTandD_path_message_func
-    (
-        DBusConnection  *conn,
-        DBusMessage     *message,
-        void            *user_data
-    );
 
 /*
 static DBusHandlerResult
