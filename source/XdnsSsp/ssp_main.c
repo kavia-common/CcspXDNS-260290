@@ -314,6 +314,7 @@ static bool drop_root()
         if(drop_root_caps(&appcaps) != -1) {
             if(update_process_caps(&appcaps) != -1) {
                 read_capability(&appcaps);
+                clear_caps(&appcaps);
                 retval = true;
               }
            }
