@@ -30,6 +30,7 @@ protected:
         g_rbusMock = new rbusMock();
         g_fileIOMock = new FileIOMock();
         g_fopenMock = new FopenMock();
+        g_libnetMock = new LibnetMock();
     }
 
     void TearDown() override
@@ -40,6 +41,7 @@ protected:
         delete g_rbusMock;
         delete g_fileIOMock;
         delete g_fopenMock;
+        delete g_libnetMock;
 
         g_syscfgMock = nullptr;
         g_safecLibMock = nullptr;
@@ -47,6 +49,7 @@ protected:
         g_rbusMock = nullptr;
         g_fileIOMock = nullptr;
         g_fopenMock = nullptr;
+        g_libnetMock = nullptr;
     }
 };
 
@@ -882,6 +885,397 @@ TEST_F(CcspXdnsCosaApisTestFixture, test_CosaDmlGetSelfHealCfg2)
     pDnsTableEntry = NULL;
 }
 
+#ifdef CORE_NET_LIB
+TEST_F(CcspXdnsCosaApisTestFixture, test_CosaDmlGetSelfHealCfg_CoreNet)
+{
+    char buf[256] = {0};
+    FILE *fp_dnsmasq_conf = (FILE *)0xffffffff;
+    int ret = 0;
+    int index = 0;
+    errno_t rc = -1;
+    ANSC_HANDLE hThisObject = NULL;
+    int Secondaryipv4count=0;
+    int Secondaryipv6count=0;
+
+    PCOSA_DATAMODEL_XDNS pMyObject = (PCOSA_DATAMODEL_XDNS)hThisObject;
+    pMyObject = (PCOSA_DATAMODEL_XDNS)malloc(sizeof(COSA_DATAMODEL_XDNS));
+    ASSERT_NE(pMyObject, nullptr);
+
+    strcpy(pMyObject->DefaultDeviceDnsIPv4, "192.168.1.2");
+    strcpy(pMyObject->DefaultDeviceDnsIPv6, "2001:0db8:85a3:0000:0000:8a2e:0370:7334");
+    strcpy(pMyObject->DefaultSecondaryDeviceDnsIPv4, "192.168.1.2");
+    strcpy(pMyObject->DefaultSecondaryDeviceDnsIPv6, "2001:0db8:85a3:0000:0000:8a2e:0370:7334");
+    strcpy(pMyObject->DefaultDeviceTag, "TestTag");
+
+
+    PCOSA_DML_MAPPING_CONTAINER pMappingContainer = NULL;
+    pMappingContainer = (PCOSA_DML_MAPPING_CONTAINER)malloc(sizeof(COSA_DML_MAPPING_CONTAINER));
+    ASSERT_NE(pMappingContainer, nullptr);
+
+    pMappingContainer->XDNSEntryCount = 0;
+
+    PCOSA_DML_XDNS_MACDNS_MAPPING_ENTRY pDnsTableEntry = NULL;
+    pDnsTableEntry = (PCOSA_DML_XDNS_MACDNS_MAPPING_ENTRY)malloc(sizeof(COSA_DML_XDNS_MACDNS_MAPPING_ENTRY));
+    ASSERT_NE(pDnsTableEntry, nullptr);
+
+    strcpy(pDnsTableEntry->MacAddress, "00:00:00:00:00:00");
+    strcpy(pDnsTableEntry->DnsIPv4, "75.75.75.30");
+    strcpy(pDnsTableEntry->DnsIPv6, "2001:558:feed::1");
+    strcpy(pDnsTableEntry->Tag, "TestTag");
+
+    EXPECT_CALL(*g_fopenMock, fopen_mock(_,_))
+        .Times(1)
+        .WillOnce(Return(fp_dnsmasq_conf));
+
+    EXPECT_CALL(*g_syscfgMock, syscfg_get(_, StrEq("X_RDKCENTRAL-COM_XDNS"), _, _))
+        .Times(1)
+        .WillOnce(DoAll(testing::SetArrayArgument<2>(buf, buf + sizeof(buf)), Return(0)));
+
+    char str[] = "dnsoverride 00:00:00:00:00:00 75.75.75.75 2001:558:feed::1 empty";
+
+    EXPECT_CALL(*g_fileIOMock, fgets(_, _, _))
+        .Times(2)
+        .WillOnce(testing::DoAll(
+             testing::SetArrayArgument<0>(str, str + strlen(str) + 1),
+            Return(static_cast<char*>(str))
+        ))
+        .WillOnce(Return(static_cast<char*>(NULL)));
+
+    char *tokenStr;
+    tokenStr =(char*)malloc(64*sizeof(char));
+    memset(tokenStr, 0, 64);
+    strcpy(tokenStr, "dnsoverride 00:00:00:00:00:00 75.75.75.75");
+
+    EXPECT_CALL(*g_safecLibMock, _strtok_s_chk(_, _, _, _, _))
+        .Times(5)
+        .WillRepeatedly(Return(static_cast<char*>(tokenStr)));
+
+    EXPECT_CALL(*g_safecLibMock, _strcpy_s_chk(_, _, _, _))
+        .Times(3)
+        .WillRepeatedly(Return(0));
+
+    EXPECT_CALL(*g_libnetMock, rule_add(_))
+        .Times(2)
+        .WillRepeatedly(Return(CNL_STATUS_SUCCESS));
+
+    EXPECT_CALL(*g_fileIOMock, fclose(_))
+        .Times(1)
+        .WillOnce(Return(0));
+
+    EXPECT_NE(CosaDmlGetSelfHealCfg(hThisObject), nullptr);
+
+    free(tokenStr);
+    free(pMyObject);
+    pMyObject = NULL;
+    free(pMappingContainer);
+    pMappingContainer = NULL;
+    free(pDnsTableEntry);
+    pDnsTableEntry = NULL;
+}
+
+TEST_F(CcspXdnsCosaApisTestFixture, test_CosaDmlGetSelfHealCfg_CoreNet2)
+{
+    char buf[256] = {0};
+    FILE *fp_dnsmasq_conf = (FILE *)0xffffffff;
+    int ret = 0;
+    int index = 0;
+    errno_t rc = -1;
+    ANSC_HANDLE hThisObject = NULL;
+    int Secondaryipv4count=0;
+    int Secondaryipv6count=0;
+
+    PCOSA_DATAMODEL_XDNS pMyObject = (PCOSA_DATAMODEL_XDNS)hThisObject;
+    pMyObject = (PCOSA_DATAMODEL_XDNS)malloc(sizeof(COSA_DATAMODEL_XDNS));
+    ASSERT_NE(pMyObject, nullptr);
+
+    strcpy(pMyObject->DefaultDeviceDnsIPv4, "192.168.1.2");
+    strcpy(pMyObject->DefaultDeviceDnsIPv6, "2001:0db8:85a3:0000:0000:8a2e:0370:7334");
+    strcpy(pMyObject->DefaultSecondaryDeviceDnsIPv4, "192.168.1.2");
+    strcpy(pMyObject->DefaultSecondaryDeviceDnsIPv6, "2001:0db8:85a3:0000:0000:8a2e:0370:7334");
+    strcpy(pMyObject->DefaultDeviceTag, "TestTag");
+    pMyObject->ulXDNSNextInstanceNumber = 1;
+
+
+    PCOSA_DML_MAPPING_CONTAINER pMappingContainer = NULL;
+    pMappingContainer = (PCOSA_DML_MAPPING_CONTAINER)malloc(sizeof(COSA_DML_MAPPING_CONTAINER));
+    ASSERT_NE(pMappingContainer, nullptr);
+
+    pMappingContainer->XDNSEntryCount = 0;
+
+    PCOSA_DML_XDNS_MACDNS_MAPPING_ENTRY pDnsTableEntry = NULL;
+    pDnsTableEntry = (PCOSA_DML_XDNS_MACDNS_MAPPING_ENTRY)malloc(sizeof(COSA_DML_XDNS_MACDNS_MAPPING_ENTRY));
+    ASSERT_NE(pDnsTableEntry, nullptr);
+
+    strcpy(pDnsTableEntry->MacAddress, "00:00:00:00:00:00");
+    strcpy(pDnsTableEntry->DnsIPv4, "75.75.75.30");
+    strcpy(pDnsTableEntry->DnsIPv6, "2001:558:feed::1");
+    strcpy(pDnsTableEntry->Tag, "TestTag");
+
+    pMyObject->XDNSDeviceList.Depth = 0;
+    pMyObject->XDNSDeviceList.Next.Next = NULL;
+
+
+    EXPECT_CALL(*g_fopenMock, fopen_mock(_,_))
+        .Times(1)
+        .WillOnce(Return(fp_dnsmasq_conf));
+
+    EXPECT_CALL(*g_syscfgMock, syscfg_get(_, StrEq("X_RDKCENTRAL-COM_XDNS"), _, _))
+        .Times(1)
+        .WillOnce(DoAll(testing::SetArrayArgument<2>(buf, buf + sizeof(buf)), Return(0)));
+
+    char str[] = "dnsoverride 75.75.75.75 2001:558:feed::1 empty";
+
+    EXPECT_CALL(*g_fileIOMock, fgets(_, _, _))
+        .Times(2)
+        .WillOnce(testing::DoAll(
+             testing::SetArrayArgument<0>(str, str + strlen(str) + 1),
+            Return(static_cast<char*>(str))
+        ))
+        .WillOnce(Return(static_cast<char*>(NULL)));
+
+    EXPECT_CALL(*g_safecLibMock, _sprintf_s_chk(_, _, _, _))
+        .Times(2)
+        .WillRepeatedly(Return(0));
+
+    EXPECT_CALL(*g_libnetMock, rule_add(_))
+        .Times(2)
+        .WillRepeatedly(Return(CNL_STATUS_SUCCESS));
+
+    EXPECT_CALL(*g_fileIOMock, fclose(_))
+        .Times(1)
+        .WillOnce(Return(0));
+
+    PCOSA_DATAMODEL_XDNS pXdns = (PCOSA_DATAMODEL_XDNS)malloc(sizeof(COSA_DATAMODEL_XDNS));
+    ASSERT_NE(pXdns, nullptr);
+
+    PCOSA_DML_XDNS_MACDNS_MAPPING_ENTRY dnsTableEntry = (PCOSA_DML_XDNS_MACDNS_MAPPING_ENTRY)malloc(sizeof(COSA_DML_XDNS_MACDNS_MAPPING_ENTRY));
+    ASSERT_NE(dnsTableEntry, nullptr);
+
+
+    PCOSA_CONTEXT_XDNS_LINK_OBJECT pXdnsCxtLink = NULL;
+
+    pXdnsCxtLink = (PCOSA_CONTEXT_XDNS_LINK_OBJECT)AnscAllocateMemory(sizeof(COSA_CONTEXT_XDNS_LINK_OBJECT));
+    ASSERT_NE(pXdnsCxtLink, nullptr);
+
+
+    pXdnsCxtLink->InstanceNumber =  pXdns->ulXDNSNextInstanceNumber;
+    dnsTableEntry->InstanceNumber =  pXdns->ulXDNSNextInstanceNumber;
+
+    pXdns->ulXDNSNextInstanceNumber++;
+
+    pXdnsCxtLink->hContext = (ANSC_HANDLE)dnsTableEntry;
+
+    EXPECT_NE(CosaDmlGetSelfHealCfg(pMyObject), nullptr);
+
+    free(pXdns);
+    pXdns = NULL;
+    free(dnsTableEntry);
+    dnsTableEntry = NULL;
+    free(pMyObject);
+    pMyObject = NULL;
+    free(pMappingContainer);
+    pMappingContainer = NULL;
+    free(pDnsTableEntry);
+    pDnsTableEntry = NULL;
+
+}
+
+TEST_F(CcspXdnsCosaApisTestFixture, test_CosaDmlGetSelfHealCfg_CoreNet_Failure)
+{
+    char buf[256] = {0};
+    FILE *fp_dnsmasq_conf = (FILE *)0xffffffff;
+    int ret = 0;
+    int index = 0;
+    errno_t rc = -1;
+    ANSC_HANDLE hThisObject = NULL;
+    int Secondaryipv4count=0;
+    int Secondaryipv6count=0;
+
+    PCOSA_DATAMODEL_XDNS pMyObject = (PCOSA_DATAMODEL_XDNS)hThisObject;
+    pMyObject = (PCOSA_DATAMODEL_XDNS)malloc(sizeof(COSA_DATAMODEL_XDNS));
+    ASSERT_NE(pMyObject, nullptr);
+
+    strcpy(pMyObject->DefaultDeviceDnsIPv4, "192.168.1.2");
+    strcpy(pMyObject->DefaultDeviceDnsIPv6, "2001:0db8:85a3:0000:0000:8a2e:0370:7334");
+    strcpy(pMyObject->DefaultSecondaryDeviceDnsIPv4, "192.168.1.2");
+    strcpy(pMyObject->DefaultSecondaryDeviceDnsIPv6, "2001:0db8:85a3:0000:0000:8a2e:0370:7334");
+    strcpy(pMyObject->DefaultDeviceTag, "TestTag");
+
+
+    PCOSA_DML_MAPPING_CONTAINER pMappingContainer = NULL;
+    pMappingContainer = (PCOSA_DML_MAPPING_CONTAINER)malloc(sizeof(COSA_DML_MAPPING_CONTAINER));
+    ASSERT_NE(pMappingContainer, nullptr);
+
+    pMappingContainer->XDNSEntryCount = 0;
+
+    PCOSA_DML_XDNS_MACDNS_MAPPING_ENTRY pDnsTableEntry = NULL;
+    pDnsTableEntry = (PCOSA_DML_XDNS_MACDNS_MAPPING_ENTRY)malloc(sizeof(COSA_DML_XDNS_MACDNS_MAPPING_ENTRY));
+    ASSERT_NE(pDnsTableEntry, nullptr);
+
+    strcpy(pDnsTableEntry->MacAddress, "00:00:00:00:00:00");
+    strcpy(pDnsTableEntry->DnsIPv4, "75.75.75.30");
+    strcpy(pDnsTableEntry->DnsIPv6, "2001:558:feed::1");
+    strcpy(pDnsTableEntry->Tag, "TestTag");
+
+    EXPECT_CALL(*g_fopenMock, fopen_mock(_,_))
+        .Times(1)
+        .WillOnce(Return(fp_dnsmasq_conf));
+
+    EXPECT_CALL(*g_syscfgMock, syscfg_get(_, StrEq("X_RDKCENTRAL-COM_XDNS"), _, _))
+        .Times(1)
+        .WillOnce(DoAll(testing::SetArrayArgument<2>(buf, buf + sizeof(buf)), Return(0)));
+
+    char str[] = "dnsoverride 00:00:00:00:00:00 75.75.75.75 2001:558:feed::1 empty";
+
+    EXPECT_CALL(*g_fileIOMock, fgets(_, _, _))
+        .Times(2)
+        .WillOnce(testing::DoAll(
+             testing::SetArrayArgument<0>(str, str + strlen(str) + 1),
+            Return(static_cast<char*>(str))
+        ))
+        .WillOnce(Return(static_cast<char*>(NULL)));
+
+    char *tokenStr;
+    tokenStr =(char*)malloc(64*sizeof(char));
+    memset(tokenStr, 0, 64);
+    strcpy(tokenStr, "dnsoverride 00:00:00:00:00:00 75.75.75.75");
+
+    EXPECT_CALL(*g_safecLibMock, _strtok_s_chk(_, _, _, _, _))
+        .Times(5)
+        .WillRepeatedly(Return(static_cast<char*>(tokenStr)));
+
+    EXPECT_CALL(*g_safecLibMock, _strcpy_s_chk(_, _, _, _))
+        .Times(3)
+        .WillRepeatedly(Return(0));
+
+    EXPECT_CALL(*g_libnetMock, rule_add(_))
+        .Times(2)
+        .WillRepeatedly(Return(CNL_STATUS_FAILURE));
+
+    EXPECT_CALL(*g_fileIOMock, fclose(_))
+        .Times(1)
+        .WillOnce(Return(0));
+
+
+    EXPECT_NE(CosaDmlGetSelfHealCfg(hThisObject), nullptr);
+
+    free(tokenStr);
+    free(pMyObject);
+    pMyObject = NULL;
+    free(pMappingContainer);
+    pMappingContainer = NULL;
+    free(pDnsTableEntry);
+    pDnsTableEntry = NULL;
+}
+
+TEST_F(CcspXdnsCosaApisTestFixture, test_CosaDmlGetSelfHealCfg_CoreNet_Failure2)
+{
+    char buf[256] = {0};
+    FILE *fp_dnsmasq_conf = (FILE *)0xffffffff;
+    int ret = 0;
+    int index = 0;
+    errno_t rc = -1;
+    ANSC_HANDLE hThisObject = NULL;
+    int Secondaryipv4count=0;
+    int Secondaryipv6count=0;
+
+    PCOSA_DATAMODEL_XDNS pMyObject = (PCOSA_DATAMODEL_XDNS)hThisObject;
+    pMyObject = (PCOSA_DATAMODEL_XDNS)malloc(sizeof(COSA_DATAMODEL_XDNS));
+    ASSERT_NE(pMyObject, nullptr);
+
+    strcpy(pMyObject->DefaultDeviceDnsIPv4, "192.168.1.2");
+    strcpy(pMyObject->DefaultDeviceDnsIPv6, "2001:0db8:85a3:0000:0000:8a2e:0370:7334");
+    strcpy(pMyObject->DefaultSecondaryDeviceDnsIPv4, "192.168.1.2");
+    strcpy(pMyObject->DefaultSecondaryDeviceDnsIPv6, "2001:0db8:85a3:0000:0000:8a2e:0370:7334");
+    strcpy(pMyObject->DefaultDeviceTag, "TestTag");
+    pMyObject->ulXDNSNextInstanceNumber = 1;
+
+
+    PCOSA_DML_MAPPING_CONTAINER pMappingContainer = NULL;
+    pMappingContainer = (PCOSA_DML_MAPPING_CONTAINER)malloc(sizeof(COSA_DML_MAPPING_CONTAINER));
+    ASSERT_NE(pMappingContainer, nullptr);
+
+    pMappingContainer->XDNSEntryCount = 0;
+
+    PCOSA_DML_XDNS_MACDNS_MAPPING_ENTRY pDnsTableEntry = NULL;
+    pDnsTableEntry = (PCOSA_DML_XDNS_MACDNS_MAPPING_ENTRY)malloc(sizeof(COSA_DML_XDNS_MACDNS_MAPPING_ENTRY));
+    ASSERT_NE(pDnsTableEntry, nullptr);
+
+    strcpy(pDnsTableEntry->MacAddress, "00:00:00:00:00:00");
+    strcpy(pDnsTableEntry->DnsIPv4, "75.75.75.30");
+    strcpy(pDnsTableEntry->DnsIPv6, "2001:558:feed::1");
+    strcpy(pDnsTableEntry->Tag, "TestTag");
+
+    pMyObject->XDNSDeviceList.Depth = 0;
+    pMyObject->XDNSDeviceList.Next.Next = NULL;
+
+
+    EXPECT_CALL(*g_fopenMock, fopen_mock(_,_))
+        .Times(1)
+        .WillOnce(Return(fp_dnsmasq_conf));
+
+    EXPECT_CALL(*g_syscfgMock, syscfg_get(_, StrEq("X_RDKCENTRAL-COM_XDNS"), _, _))
+        .Times(1)
+        .WillOnce(DoAll(testing::SetArrayArgument<2>(buf, buf + sizeof(buf)), Return(0)));
+
+    char str[] = "dnsoverride 75.75.75.75 2001:558:feed::1 empty";
+
+    EXPECT_CALL(*g_fileIOMock, fgets(_, _, _))
+        .Times(2)
+        .WillOnce(testing::DoAll(
+             testing::SetArrayArgument<0>(str, str + strlen(str) + 1),
+            Return(static_cast<char*>(str))
+        ))
+        .WillOnce(Return(static_cast<char*>(NULL)));
+
+    EXPECT_CALL(*g_safecLibMock, _sprintf_s_chk(_, _, _, _))
+        .Times(2)
+        .WillRepeatedly(Return(0));
+
+    EXPECT_CALL(*g_libnetMock, rule_add(_))
+        .Times(2)
+        .WillRepeatedly(Return(CNL_STATUS_FAILURE));
+
+    EXPECT_CALL(*g_fileIOMock, fclose(_))
+        .Times(1)
+        .WillOnce(Return(0));
+
+    PCOSA_DATAMODEL_XDNS pXdns = (PCOSA_DATAMODEL_XDNS)malloc(sizeof(COSA_DATAMODEL_XDNS));
+    ASSERT_NE(pXdns, nullptr);
+
+    PCOSA_DML_XDNS_MACDNS_MAPPING_ENTRY dnsTableEntry = (PCOSA_DML_XDNS_MACDNS_MAPPING_ENTRY)malloc(sizeof(COSA_DML_XDNS_MACDNS_MAPPING_ENTRY));
+    ASSERT_NE(dnsTableEntry, nullptr);
+
+
+    PCOSA_CONTEXT_XDNS_LINK_OBJECT pXdnsCxtLink = NULL;
+
+    pXdnsCxtLink = (PCOSA_CONTEXT_XDNS_LINK_OBJECT)AnscAllocateMemory(sizeof(COSA_CONTEXT_XDNS_LINK_OBJECT));
+    ASSERT_NE(pXdnsCxtLink, nullptr);
+
+
+    pXdnsCxtLink->InstanceNumber =  pXdns->ulXDNSNextInstanceNumber;
+    dnsTableEntry->InstanceNumber =  pXdns->ulXDNSNextInstanceNumber;
+
+    pXdns->ulXDNSNextInstanceNumber++;
+
+    pXdnsCxtLink->hContext = (ANSC_HANDLE)dnsTableEntry;
+
+    EXPECT_NE(CosaDmlGetSelfHealCfg(pMyObject), nullptr);
+
+    free(pXdns);
+    pXdns = NULL;
+    free(dnsTableEntry);
+    dnsTableEntry = NULL;
+    free(pMyObject);
+    pMyObject = NULL;
+    free(pMappingContainer);
+    pMappingContainer = NULL;
+    free(pDnsTableEntry);
+    pDnsTableEntry = NULL;
+
+}
+#endif
+
 TEST_F(CcspXdnsCosaApisTestFixture, test_CosaXDNSInitialize)
 {
     char buf[] = "1";
@@ -962,7 +1356,7 @@ TEST_F(CcspXdnsCosaApisTestFixture, test_CosaXDNSInitialize2)
     pMyObject->ulXDNSNextInstanceNumber = 1;
 
     EXPECT_CALL(*g_syscfgMock, syscfg_init())
-        .WillOnce(::testing::Return(-1));
+         .WillOnce(::testing::Return(-1));
 
     EXPECT_EQ(CosaXDNSInitialize((ANSC_HANDLE)pMyObject), ANSC_STATUS_FAILURE);
 

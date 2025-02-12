@@ -36,6 +36,7 @@ rbusMock *g_rbusMock = NULL;
 FileIOMock *g_fileIOMock = NULL;
 SocketMock *g_socketMock = NULL;
 FileDescriptorMock *g_fdMock = NULL;
+LibnetMock *g_libnetMock = NULL;
 
 FILE* debugLogFile = NULL;
 int consoleDebugEnable = 0;

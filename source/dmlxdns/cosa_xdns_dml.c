@@ -29,6 +29,14 @@
 #include "secure_wrapper.h"
 #include "ccsp_psm_helper.h"
 
+//core net lib
+#include <stdint.h>
+#ifdef CORE_NET_LIB
+#include <libnet.h>
+#else
+#include "linux/if.h"
+#endif
+
 #ifdef WAN_FAILOVER_SUPPORTED
 extern ANSC_HANDLE bus_handle;
 #endif //WAN_FAILOVER_SUPPORTED
@@ -1107,16 +1115,30 @@ XDNS_Commit
     {
 #ifndef FEATURE_IPV6
     if(strlen(pMyObject->DefaultDeviceDnsIPv4))
-    {  
+    {
         rc = sprintf_s(iprulebuf, sizeof(iprulebuf), "from all to %s lookup erouter", pMyObject->DefaultDeviceDnsIPv4);
 	if(rc < EOK) {
 	   ERR_CHK(rc);
-	} 
+	}
 
         if(v_secure_system("ip -4 rule show | grep '%s' | grep -v grep >/dev/null", iprulebuf) != 0)
+                {
+#ifdef CORE_NET_LIB
+            libnet_status status;
+            status = rule_add(iprulebuf);
+            if(status == CNL_STATUS_SUCCESS)
+            {
+               CcspTraceInfo(("%s: Successfully added, iprulebuf: %s.\n", __FUNCTION__, iprulebuf));
+            }
+            else{
+               CcspTraceInfo(("%s: Failed to add, iprulebuf: %s.\n", __FUNCTION__, iprulebuf));
+            }
+#else
             v_secure_system("ip -4 rule add %s", iprulebuf);
+#endif
+            }
 
-        
+
 	snprintf(dnsoverrideEntry[0], 256, "dnsoverride %s %s %s\n", defaultMacAddress, pMyObject->DefaultDeviceDnsIPv4, pMyObject->DefaultDeviceTag);
         count++;
 
@@ -1145,7 +1167,21 @@ XDNS_Commit
 	}
 
         if(v_secure_system("ip -4 rule show | grep '%s' | grep -v grep >/dev/null", iprulebuf) != 0)
+                {
+#ifdef CORE_NET_LIB
+            libnet_status status;
+            status = rule_add(iprulebuf);
+            if(status == CNL_STATUS_SUCCESS)
+            {
+               CcspTraceInfo(("%s: Successfully added, iprulebuf: %s.\n", __FUNCTION__,iprulebuf));
+            }
+            else{
+               CcspTraceInfo(("%s: Failed to add, iprulebuf: %s.\n", __FUNCTION__, iprulebuf));
+            }
+#else
             v_secure_system("ip -4 rule add %s", iprulebuf);
+#endif
+            }
 
         rc = sprintf_s(iprulebuf, sizeof(iprulebuf), "from all to %s lookup erouter", pMyObject->DefaultDeviceDnsIPv6);
 	if(rc < EOK) {
@@ -1153,13 +1189,27 @@ XDNS_Commit
 	}
 
         if(v_secure_system("ip -6 rule show | grep '%s' | grep -v grep >/dev/null", iprulebuf) != 0)
+                {
+#ifdef CORE_NET_LIB
+            libnet_status status;
+            status = rule_add(iprulebuf);
+            if(status == CNL_STATUS_SUCCESS)
+            {
+               CcspTraceInfo(("%s: Successfully added, iprulebuf: %s.\n", __FUNCTION__, iprulebuf));
+            }
+            else{
+               CcspTraceInfo(("%s: Failed to add, iprulebuf: %s.\n", __FUNCTION__, iprulebuf));
+            }
+#else
             v_secure_system("ip -6 rule add %s", iprulebuf);
+#endif
+            }
 
         rc = sprintf_s(dnsoverrideEntry[0], 256, "dnsoverride %s %s %s %s\n", defaultMacAddress, pMyObject->DefaultDeviceDnsIPv4, pMyObject->DefaultDeviceDnsIPv6, pMyObject->DefaultDeviceTag);
 	if(rc < EOK) {
 	     ERR_CHK(rc);
         }
-	count++; 
+	count++;
     if(strlen(pMyObject->DefaultSecondaryDeviceDnsIPv4) && strlen(pMyObject->DefaultSecondaryDeviceDnsIPv6))
     {
 
@@ -1169,7 +1219,21 @@ XDNS_Commit
 	}
 
         if(v_secure_system("ip -4 rule show | grep '%s' | grep -v grep >/dev/null", iprulebuf) != 0)
+                {
+#ifdef CORE_NET_LIB
+            libnet_status status;
+            status = rule_add(iprulebuf);
+            if(status == CNL_STATUS_SUCCESS)
+            {
+               CcspTraceInfo(("%s: Successfully added, iprulebuf: %s.\n", __FUNCTION__, iprulebuf));
+            }
+            else{
+               CcspTraceInfo(("%s: Failed to add, iprulebuf: %s.\n", __FUNCTION__, iprulebuf));
+            }
+#else
             v_secure_system("ip -4 rule add %s", iprulebuf);
+#endif
+            }
 
         rc = sprintf_s(iprulebuf, sizeof(iprulebuf), "from all to %s lookup erouter", pMyObject->DefaultSecondaryDeviceDnsIPv6);
 	if(rc < EOK) {
@@ -1177,13 +1241,27 @@ XDNS_Commit
 	}
 
         if(v_secure_system("ip -6 rule show | grep '%s' | grep -v grep >/dev/null", iprulebuf) != 0)
+                {
+#ifdef CORE_NET_LIB
+            libnet_status status;
+            status = rule_add(iprulebuf);
+            if(status == CNL_STATUS_SUCCESS)
+            {
+               CcspTraceInfo(("%s: Successfully added,iprulebuf: %s.\n", __FUNCTION__, iprulebuf));
+            }
+            else{
+               CcspTraceInfo(("%s: Failed to add, iprulebuf: %s.\n", __FUNCTION__,iprulebuf));
+            }
+#else
             v_secure_system("ip -6 rule add %s", iprulebuf);
+#endif
+            }
 
         rc = sprintf_s(dnsoverrideEntry[1], 256, "dnsoverride %s %s %s %s\n", defaultMacAddress, pMyObject->DefaultSecondaryDeviceDnsIPv4, pMyObject->DefaultSecondaryDeviceDnsIPv6, pMyObject->DefaultDeviceTag);
 	if(rc < EOK) {
 	    ERR_CHK(rc);
         }
-	count++; 
+	count++;
     }
 
       ReplaceDnsmasqConfEntry(defaultMacAddress, dnsoverrideEntry,count);
@@ -1831,7 +1909,21 @@ DNSMappingTable_Commit
     }
 
     if(v_secure_system("ip -6 rule show | grep '%s' | grep -v grep >/dev/null", iprulebuf) != 0)
+        {
+#ifdef CORE_NET_LIB
+        libnet_status status;
+        status = rule_add(iprulebuf);
+        if(status == CNL_STATUS_SUCCESS)
+        {
+           CcspTraceInfo(("%s: Successfully added, iprulebuf: %s.\n", __FUNCTION__, iprulebuf));
+        }
+        else{
+           CcspTraceInfo(("%s: Failed to add, iprulebuf: %s.\n", __FUNCTION__, iprulebuf));
+        }
+#else
         v_secure_system("ip -6 rule add %s", iprulebuf);
+#endif
+        }
 
     rc = sprintf_s(dnsoverrideEntry[0], 256, "dnsoverride %s %s %s %s\n", pDnsTableEntry->MacAddress, pDnsTableEntry->DnsIPv4, pDnsTableEntry->DnsIPv6, pDnsTableEntry->Tag);
     if(rc < EOK) {

@@ -47,6 +47,7 @@
 #include <mocks/mock_file_io.h>
 #include <mocks/mock_socket.h>
 #include <mocks/mock_fd.h>
+#include <mocks/mock_libnet.h>
 
 extern SyscfgMock * g_syscfgMock;
 extern AnscMemoryMock * g_anscMemoryMock;
@@ -65,6 +66,7 @@ extern rbusMock *g_rbusMock;
 extern FileIOMock *g_fileIOMock;
 extern SocketMock *g_socketMock;
 extern FileDescriptorMock *g_fdMock;
+extern LibnetMock *g_libnetMock;
 
 using namespace std;
 using std::experimental::filesystem::exists;

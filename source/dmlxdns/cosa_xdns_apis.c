@@ -94,6 +94,14 @@ extern ANSC_HANDLE bus_handle;
 
 #endif
 
+//core net lib
+#include <stdint.h>
+#ifdef CORE_NET_LIB
+#include <libnet.h>
+#else
+#include "linux/if.h"
+#endif
+
 void* MonitorResolvConfForChanges(void *arg);
 
 STATIC void eventReceiveHandler(
@@ -1107,7 +1115,21 @@ CosaDmlGetSelfHealCfg(
 			Secondaryipv4count=1;
 		    }
                     if(v_secure_system("ip -4 rule show | grep '%s' | grep -v grep >/dev/null", iprulebuf) != 0)
+                    {
+#ifdef CORE_NET_LIB
+                        libnet_status status;
+                        status = rule_add(iprulebuf);
+                        if(status == CNL_STATUS_SUCCESS)
+                        {
+                           CcspTraceInfo(("%s: Successfully added, iprulebuf: %s.\n", __FUNCTION__, iprulebuf));
+                        }
+                        else{
+                          CcspTraceInfo(("%s: Failed to add, iprulebuf: %s.\n", __FUNCTION__, iprulebuf));
+                        }
+#else
                         v_secure_system("ip -4 rule add %s", iprulebuf);
+#endif
+                    }
                 }
                 else
                 {
@@ -1146,7 +1168,21 @@ CosaDmlGetSelfHealCfg(
 		    }
 
                     if(v_secure_system("ip -6 rule show | grep '%s' | grep -v grep >/dev/null", iprulebuf) != 0)
+                    {
+#ifdef CORE_NET_LIB
+                        libnet_status status;
+                        status = rule_add(iprulebuf);
+                        if(status == CNL_STATUS_SUCCESS)
+                        {
+                           CcspTraceInfo(("%s: Successfully added, iprulebuf: %s.\n", __FUNCTION__, iprulebuf));
+                        }
+                        else{
+                          CcspTraceInfo(("%s: Failed to add, iprulebuf: %s.\n", __FUNCTION__, iprulebuf));
+                        }
+#else
                         v_secure_system("ip -6 rule add %s", iprulebuf);
+#endif
+                    }
                 }
                 else
                 {
@@ -1216,7 +1252,22 @@ CosaDmlGetSelfHealCfg(
 		    }
 
                     if(v_secure_system("ip -4 rule show | grep '%s' | grep -v grep >/dev/null", iprulebuf) != 0)
+                    {
+#ifdef CORE_NET_LIB
+                        libnet_status status;
+                        status = rule_add(iprulebuf);
+                        if(status == CNL_STATUS_SUCCESS)
+                        {
+                           CcspTraceInfo(("%s: Successfully added, iprulebuf: %s.\n", __FUNCTION__, iprulebuf));
+                        }
+                        else{
+                          CcspTraceInfo(("%s: Failed to add, iprulebuf: %s.\n", __FUNCTION__, iprulebuf));
+                        }
+#else
+
                         v_secure_system("ip -4 rule add %s", iprulebuf);
+#endif
+                        }
 
     #ifdef FEATURE_IPV6
 
@@ -1226,8 +1277,22 @@ CosaDmlGetSelfHealCfg(
 		    }
 
                     if(v_secure_system("ip -6 rule show | grep '%s' | grep -v grep >/dev/null", iprulebuf) != 0)
+                    {
+#ifdef CORE_NET_LIB
+                        libnet_status status;
+                        status = rule_add(iprulebuf);
+                        if(status == CNL_STATUS_SUCCESS)
+                        {
+                           CcspTraceInfo(("%s: Successfully added, iprulebuf: %s.\n", __FUNCTION__, iprulebuf));
+                        }
+                        else{
+                          CcspTraceInfo(("%s: Failed to add, iprulebuf: %s.\n", __FUNCTION__, iprulebuf));
+                        }
+#else
                         v_secure_system("ip -6 rule add %s", iprulebuf);
-    #endif                    
+#endif
+                     }
+    #endif 
             }
 
             index++;

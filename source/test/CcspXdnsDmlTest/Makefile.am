@@ -40,7 +40,8 @@ CcspXdnsDmlTest_gtest_bin_CPPFLAGS += \
     -DWAN_FAILOVER_SUPPORTED \
     -D_CBR_PRODUCT_REQ_ \
     -DFEATURE_IPV6 \
-    -DUNIT_TEST_DOCKER_SUPPORT
+    -DUNIT_TEST_DOCKER_SUPPORT \
+    -DCORE_NET_LIB
 
 CcspXdnsDmlTest_gtest_bin_SOURCES = \
     FopenMock.cpp \
@@ -75,9 +76,10 @@ CcspXdnsDmlTest_gtest_bin_LDADD = \
     $(HOME)/usr/local/lib/libmock_rbus.la \
     $(HOME)/usr/local/lib/libmock_file_io.la \
     $(HOME)/usr/local/lib/libmock_socket.la \
-    $(HOME)/usr/local/lib/libmock_fd.la
+    $(HOME)/usr/local/lib/libmock_fd.la \
+    $(HOME)/usr/local/lib/libmock_libnet.la
 
-CcspXdnsDmlTest_gtest_bin_LDFLAGS = -lgtest -lgmock -lgcov -pthread
+CcspXdnsDmlTest_gtest_bin_LDFLAGS = -lgtest -lgmock -lgcov -pthread --coverage
 
 #code coverage flags
 AM_CFLAGS += -fprofile-arcs -ftest-coverage
