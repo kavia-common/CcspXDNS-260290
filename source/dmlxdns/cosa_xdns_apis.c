@@ -80,6 +80,7 @@ extern ANSC_HANDLE bus_handle;
 #include "ccsp_xdnsLog_wrapper.h"
 #include "safec_lib_common.h"
 #include "secure_wrapper.h"
+#include <telemetry_busmessage_sender.h>
 //static pthread_mutex_t dnsmasqMutex = PTHREAD_MUTEX_INITIALIZER;
 
 #define BUF_LEN (10 * (sizeof(struct inotify_event) + NAME_MAX + 1))
@@ -504,6 +505,7 @@ void RefreshResolvConfEntry()
         {        
 
     printf("### XDNS flag is enabled. CcspXDNS is syncing config to RESOLV_CONF  ###\n");
+    t2_event_d("SYS_INFO_XDNS_RESOLV_CONF_SYNC", 1);
     char dnsmasqConfEntry[256] = {0};
     char resolvConfEntry[256] = {0};
 
@@ -1416,6 +1418,7 @@ CosaXDNSInitialize
         CcspTraceError(("XDNSEventConsumer: rbus_open failed: %d\n", ret));
         return ANSC_STATUS_FAILURE;
     }
+    t2_init("ccsp-xdns");
 
     AnscSListInitializeHeader( &pMyObject->XDNSDeviceList );
     pMyObject->MaxInstanceNumber        = 0;
