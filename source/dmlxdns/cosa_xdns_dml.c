@@ -1160,11 +1160,12 @@ XDNS_Commit
 #else
     if(strlen(pMyObject->DefaultDeviceDnsIPv4) && strlen(pMyObject->DefaultDeviceDnsIPv6))
     {
-
+#ifndef _SKY_HUB_COMMON_PRODUCT_REQ_
+/* Disabling XDNS IPV4 For HUB4/HUB6 */
         rc = sprintf_s(iprulebuf, sizeof(iprulebuf), "from all to %s lookup erouter", pMyObject->DefaultDeviceDnsIPv4);
-	if(rc < EOK) {
-	    ERR_CHK(rc);
-	}
+	    if(rc < EOK) {
+	        ERR_CHK(rc);
+	    }
 
         if(v_secure_system("ip -4 rule show | grep '%s' | grep -v grep >/dev/null", iprulebuf) != 0)
                 {
@@ -1182,6 +1183,7 @@ XDNS_Commit
             v_secure_system("ip -4 rule add %s", iprulebuf);
 #endif
             }
+#endif /* _SKY_HUB_COMMON_PRODUCT_REQ_ */
 
         rc = sprintf_s(iprulebuf, sizeof(iprulebuf), "from all to %s lookup erouter", pMyObject->DefaultDeviceDnsIPv6);
 	if(rc < EOK) {
@@ -1899,8 +1901,11 @@ DNSMappingTable_Commit
         ERR_CHK(rc);
     }
 
+#ifndef _SKY_HUB_COMMON_PRODUCT_REQ_
+/* Disabling XDNS IPV4 */
     if(v_secure_system("ip -4 rule show | grep '%s' | grep -v grep >/dev/null", iprulebuf) != 0)
         v_secure_system("ip -4 rule add %s", iprulebuf);
+#endif /* _SKY_HUB_COMMON_PRODUCT_REQ_ */
 
 #ifdef FEATURE_IPV6
     rc = sprintf_s(iprulebuf, sizeof(iprulebuf), "from all to %s lookup erouter", pDnsTableEntry->DnsIPv6);
