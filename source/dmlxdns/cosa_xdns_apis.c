@@ -475,21 +475,6 @@ void RefreshResolvConfEntry()
 	//2. read dnsoverride entries from DNSMASQ_SERVERS_CONF and write to temp file
 	//3. clear resolv.conf and write all entries from temp file to RESOLV_CONF
          errno_t                         rc1          = -1;
-#if defined(_COSA_FOR_BCI_)
-
-        char multiprofile_flag[20]={0};
-        syscfg_get(NULL, "MultiProfileXDNS", multiprofile_flag, sizeof(multiprofile_flag));
-        if( multiprofile_flag[0] == '1' &&  multiprofile_flag[1] == '\0')
-        { 
-                fprintf(stderr,"## CcspXDNS #### Multi Profile XDNS feature is Enabled\n");
-
-        }
-        else
-        {
-                fprintf(stderr,"## CcspXDNS #### Multi Profile XDNS feature is disabled\n");
-        }
-
-#endif
 
 	char xdnsflag[20] = {0};
 	int rc = syscfg_get(NULL, "X_RDKCENTRAL-COM_XDNS", xdnsflag, sizeof(xdnsflag));
@@ -565,14 +550,6 @@ void RefreshResolvConfEntry()
     {
     	if ( !strstr(dnsmasqConfEntry, "dnsoverride"))
     	{
-
-#if defined(_COSA_FOR_BCI_)
-                if(strstr(dnsmasqConfEntry, "XDNS_Multi_Profile"))
-                {
-                        fprintf(fp2, "%s", dnsmasqConfEntry);
-                }
-#endif
-
     		continue;
     	}
 
@@ -625,6 +602,23 @@ void RefreshResolvConfEntry()
     	// write valid dnsoverride entries to tmp file
     	fprintf(fp2, "%s", dnsmasqConfEntry);
     }
+
+#if defined(_COSA_FOR_BCI_)
+
+    char multiprofile_flag[5]={0};
+    syscfg_get(NULL, "MultiProfileXDNS", multiprofile_flag, sizeof(multiprofile_flag));
+    if( multiprofile_flag[0] == '1' &&  multiprofile_flag[1] == '\0')
+    {
+        fprintf(fp2, "XDNS_Multi_Profile Enabled\n");
+        fprintf(stderr,"## CcspXDNS #### Multi Profile XDNS feature is Enabled\n");
+    }
+    else
+    {
+        fprintf(fp2, "XDNS_Multi_Profile Disabled\n");
+        fprintf(stderr,"## CcspXDNS #### Multi Profile XDNS feature is disabled\n");
+    }
+
+#endif
 
     // at this point the temp file has entries from resolv.conf and dnsmasq_server.conf
     // close all files and reopen to read from temp and write to resolv.conf
@@ -1613,14 +1607,6 @@ int SetXdnsConfig()
 
                 char *token = strtok(tempEntry, " \t\n\r");
 
-#if defined(_COSA_FOR_BCI_)
-                if(!strcmp(token, "XDNS_Multi_Profile"))
-                {
-                        fprintf(fp3, "%s", confEntry);
-                        continue;
-                }
-#endif
-
                 if(token && strcmp(token, "dnsoverride") == 0)
                 {
                         char *macaddr = NULL, *srvaddr4 = NULL;
@@ -1691,6 +1677,23 @@ int SetXdnsConfig()
                 }
         }
 
+#if defined(_COSA_FOR_BCI_)
+
+        char multiprofile_flag[5]={0};
+        syscfg_get(NULL, "MultiProfileXDNS", multiprofile_flag, sizeof(multiprofile_flag));
+        if( multiprofile_flag[0] == '1' &&  multiprofile_flag[1] == '\0')
+        {
+            fprintf(fp3, "XDNS_Multi_Profile Enabled\n");
+            fprintf(stderr,"## CcspXDNS #### Multi Profile XDNS feature is Enabled\n");
+        }
+        else
+        {
+            fprintf(fp3, "XDNS_Multi_Profile Disabled\n");
+            fprintf(stderr,"## CcspXDNS #### Multi Profile XDNS feature is disabled\n");
+        }
+
+#endif
+
         fclose(fp3); fp3 = NULL;
         fclose(fp2); fp2 = NULL;
         fclose(fp1); fp1 = NULL;
@@ -1747,16 +1750,6 @@ int SetXdnsConfig()
                         printf("############ SetXdnsConfig() copy to dnsmasq_servers: [%s]\n", confEntry);
                         fprintf(fp2, "%s", confEntry);
                 }
-
-#if defined(_COSA_FOR_BCI_)
-                if (strstr(confEntry, "XDNS_Multi_Profile"))
-                {
-
-                        printf("############ SetXdnsConfig() copy to dnsmasq_servers: [%s]\n", confEntry);
-                        fprintf(fp2, "%s", confEntry);
-                }
-#endif
-
         }
 
         if(fp3){ fclose(fp3);} fp3 = NULL;
